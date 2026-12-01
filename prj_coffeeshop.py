@@ -1,5 +1,3 @@
-from flask import Flask, redirect, url_for, flash
-from backup import backup_database
 
 app = Flask(__name__)
 app.secret_key = "change-this-to-a-secure-secret"
