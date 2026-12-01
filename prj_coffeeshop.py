@@ -1,10 +1,4 @@
 
-app = Flask(__name__)
-app.secret_key = "change-this-to-a-secure-secret"
-
-@app.route("/")
-def home():
-    return "Coffee Shop System"
 
 #================================
 @app.route("/admin/backup", methods=["POST"])
