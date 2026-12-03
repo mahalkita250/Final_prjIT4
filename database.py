@@ -17,6 +17,7 @@ def init_db():
             lastname VARCHAR(50) NOT NULL,
             password VARCHAR(255) NOT NULL,
             role TEXT CHECK(role IN ('admin', 'staff')) DEFAULT 'staff',
+            status TEXT CHECK(status IN ('pending', 'approved')) DEFAULT 'pending',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -147,6 +148,24 @@ def init_db():
         );
     """)
 
+  # Safe migration if an older prj_coffeeshop.db already exists without 'status'
+  cursor.execute("PRAGMA table_info(users)")
+  columns = [col[1] for col in cursor.fetchall()]
+  if "status" not in columns:
+    cursor.execute(
+        "ALTER TABLE users ADD COLUMN status TEXT CHECK(status IN ('pending',"
+        " 'approved')) DEFAULT 'approved'"
+    )
+
+  # Ensure a default approved Admin account exists
+  cursor.execute("SELECT COUNT(*) FROM users WHERE role = 'admin'")
+  if cursor.fetchone()[0] == 0:
+    cursor.execute(
+        "INSERT INTO users (firstname, lastname, password, role, status)"
+        " VALUES (?, ?, ?, ?, ?)",
+        ("admin", "Owner", "1234", "admin", "approved"),
+    )
+
   conn.commit()
   conn.close()
 
@@ -155,13 +174,13 @@ def verify_user(firstname, password):
   conn = get_connection()
   cursor = conn.cursor()
   cursor.execute(
-      "SELECT user_id, firstname, role FROM users WHERE firstname = ? AND"
-      " password = ?",
+      "SELECT user_id, firstname, role, status FROM users WHERE firstname = ?"
+      " AND password = ?",
       (firstname, password),
   )
   user = cursor.fetchone()
   conn.close()
-  return user
+  return user  # Returns (user_id, firstname, role, status) or None
 
 
 def create_user(firstname, lastname, password, role="staff"):
@@ -169,8 +188,8 @@ def create_user(firstname, lastname, password, role="staff"):
   cursor = conn.cursor()
   try:
     cursor.execute(
-        "INSERT INTO users (firstname, lastname, password, role) VALUES (?, ?,"
-        " ?, ?)",
+        "INSERT INTO users (firstname, lastname, password, role, status)"
+        " VALUES (?, ?, ?, ?, 'pending')",
         (firstname, lastname, password, role),
     )
     conn.commit()
@@ -179,3 +198,43 @@ def create_user(firstname, lastname, password, role="staff"):
     return False
   finally:
     conn.close()
+
+
+def get_pending_accounts():
+  conn = get_connection()
+  cursor = conn.cursor()
+  cursor.execute(
+      "SELECT user_id, firstname, lastname, role, created_at FROM users WHERE"
+      " status = 'pending'"
+  )
+  rows = cursor.fetchall()
+  conn.close()
+  return rows
+
+
+def approve_account(user_id, admin_id=1):
+  conn = get_connection()
+  cursor = conn.cursor()
+  cursor.execute(
+      "UPDATE users SET status = 'approved' WHERE user_id = ?", (user_id,)
+  )
+  cursor.execute(
+      "INSERT INTO activity_logs (user_id, activity, description) VALUES (?, ?,"
+      " ?)",
+      (admin_id, "Account Approved", f"Approved user_id {user_id}"),
+  )
+  conn.commit()
+  conn.close()
+
+
+def reject_account(user_id, admin_id=1):
+  conn = get_connection()
+  cursor = conn.cursor()
+  cursor.execute("DELETE FROM users WHERE user_id = ?", (user_id,))
+  cursor.execute(
+      "INSERT INTO activity_logs (user_id, activity, description) VALUES (?, ?,"
+      " ?)",
+      (admin_id, "Account Rejected", f"Rejected and removed user_id {user_id}"),
+  )
+  conn.commit()
+  conn.close()
