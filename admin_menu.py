@@ -1,13 +1,34 @@
+from pathlib import Path
 import sqlite3
 import pandas as pd
 import streamlit as st
 
 
+def _ensure_image_column(get_conn):
+    with get_conn() as conn:
+        try:
+            conn.execute("ALTER TABLE products ADD COLUMN image_url TEXT DEFAULT ''")
+        except sqlite3.OperationalError:
+            pass
+
+
+def _save_uploaded_image(uploaded_file, link_text):
+    final_img = link_text.strip()
+    if uploaded_file is not None:
+        img_dir = Path("static/products")
+        img_dir.mkdir(parents=True, exist_ok=True)
+        save_path = img_dir / uploaded_file.name
+        save_path.write_bytes(uploaded_file.getbuffer())
+        final_img = str(save_path)
+    return final_img
+
+
 def render_menu_tab(current_user_id, get_conn, log_activity):
+    _ensure_image_column(get_conn)
     left, right = st.columns(2)
 
     # ==========================================================================
-    # LEFT COLUMN: ADD / REMOVE CATEGORY & ADD PRODUCT
+    # LEFT COLUMN: ADD / REMOVE CATEGORY & ADD PRODUCT (WITH PHOTO)
     # ==========================================================================
     with left.container(border=True):
         st.subheader("Add Category")
@@ -60,6 +81,7 @@ def render_menu_tab(current_user_id, get_conn, log_activity):
         st.subheader("Add Product")
         with get_conn() as conn:
             cats = conn.execute("SELECT category_id,category_name FROM categories ORDER BY category_name").fetchall()
+
         if cats:
             cmap = {r["category_name"]: r["category_id"] for r in cats}
             category = st.selectbox("Category", list(cmap))
@@ -67,15 +89,25 @@ def render_menu_tab(current_user_id, get_conn, log_activity):
             detail = st.text_area("Short description", key="new_product_desc", height=75)
             price = st.number_input("Selling price (₱)", min_value=0.0, value=100.0, step=5.0)
             status = st.selectbox("Availability", ["Available", "Unavailable"])
+
+            # Optional image upload or link for new product
+            img_file = st.file_uploader(
+                "Upload product photo (optional)",
+                type=["png", "jpg", "jpeg", "webp"],
+                key="new_prod_file",
+            )
+            img_link = st.text_input("Or paste image URL", placeholder="https://...", key="new_prod_url")
+
             if st.button("Add Product", type="primary"):
                 if not name.strip():
                     st.warning("Enter a product name.")
                 else:
+                    final_img = _save_uploaded_image(img_file, img_link)
                     with get_conn() as conn:
                         conn.execute(
-                            """INSERT INTO products(category_id,product_name,description,price,availability)
-                               VALUES(?,?,?,?,?)""",
-                            (cmap[category], name.strip(), detail.strip(), price, status),
+                            """INSERT INTO products(category_id,product_name,description,price,availability,image_url)
+                               VALUES(?,?,?,?,?,?)""",
+                            (cmap[category], name.strip(), detail.strip(), price, status, final_img),
                         )
                     log_activity(current_user_id, "Added Product", name.strip())
                     st.success("Product added.")
@@ -84,19 +116,21 @@ def render_menu_tab(current_user_id, get_conn, log_activity):
             st.info("Add a category before adding products.")
 
     # ==========================================================================
-    # RIGHT COLUMN: LINK / REMOVE RECIPE & MANAGE / REMOVE PRODUCTS
+    # RIGHT COLUMN: RECIPES, AVAILABILITY/REMOVAL & UPDATE EXISTING PHOTO
     # ==========================================================================
     with right.container(border=True):
         st.subheader("Link Recipe Ingredients")
         with get_conn() as conn:
             products = conn.execute("SELECT product_id,product_name FROM products ORDER BY product_name").fetchall()
             ingredients = conn.execute("SELECT ingredient_id,ingredient_name,unit FROM ingredients ORDER BY ingredient_name").fetchall()
+
         if products and ingredients:
             pmap = {r["product_name"]: r["product_id"] for r in products}
             imap = {f'{r["ingredient_name"]} ({r["unit"]})': r["ingredient_id"] for r in ingredients}
             product = st.selectbox("Product for recipe", list(pmap))
             ingredient = st.selectbox("Ingredient", list(imap))
             amount = st.number_input("Quantity used per serving", min_value=0.01, value=1.0, step=0.5)
+
             if st.button("Save Recipe Ingredient"):
                 with get_conn() as conn:
                     conn.execute(
@@ -150,6 +184,7 @@ def render_menu_tab(current_user_id, get_conn, log_activity):
                    FROM products p JOIN categories c ON c.category_id=p.category_id
                    ORDER BY p.product_name"""
             ).fetchall()
+
         if rows:
             for r in rows:
                 a, b, c, d = st.columns([2.6, 1.4, 1.3, 0.7], vertical_alignment="center")
@@ -162,8 +197,6 @@ def render_menu_tab(current_user_id, get_conn, log_activity):
                         conn.execute("UPDATE products SET availability=? WHERE product_id=?", (new, r["product_id"]))
                     log_activity(current_user_id, "Changed Availability", f'{r["product_name"]}: {new}')
                     st.rerun()
-
-                # --- REMOVE PRODUCT WITH 🗑️ ICON ---
                 if d.button("🗑️", key=f"del_prod_{r['product_id']}", help=f"Delete {r['product_name']}"):
                     try:
                         with get_conn() as conn:
@@ -180,7 +213,35 @@ def render_menu_tab(current_user_id, get_conn, log_activity):
         else:
             st.info("No products have been added.")
 
-    # ==========================================================================
+        # --- UPDATE PHOTO FOR ANY EXISTING PRODUCT ---
+        st.divider()
+        st.subheader("🖼️ Update Existing Product Photo")
+        if rows:
+            edit_map = {r["product_name"]: r["product_id"] for r in rows}
+            target_prod = st.selectbox("Select existing product", list(edit_map.keys()), key="edit_img_prod")
+            new_file = st.file_uploader(
+                "Upload new photo",
+                type=["png", "jpg", "jpeg", "webp"],
+                key="edit_img_file",
+            )
+            new_url = st.text_input("Or paste new image URL", placeholder="https://...", key="edit_img_url")
+
+            if st.button("Save Product Photo", type="primary", use_container_width=True):
+                final_img = _save_uploaded_image(new_file, new_url)
+                if not final_img:
+                    st.warning("Please upload a photo or paste an image link first.")
+                else:
+                    with get_conn() as conn:
+                        conn.execute(
+                            "UPDATE products SET image_url = ? WHERE product_id = ?",
+                            (final_img, edit_map[target_prod]),
+                        )
+                    log_activity(current_user_id, "Updated Product Photo", target_prod)
+                    st.success(f"Photo updated for **{target_prod}**!")
+                    st.rerun()
+        else:
+            st.info("Add a product first to update its photo.")
+
     # ==========================================================================
     # BOTTOM: PRODUCT COST & ESTIMATED PROFIT TABLE
     # ==========================================================================
@@ -228,3 +289,4 @@ def render_menu_tab(current_user_id, get_conn, log_activity):
             )
         else:
             st.info("Cost estimates appear after you add products and recipe ingredients.")
+
