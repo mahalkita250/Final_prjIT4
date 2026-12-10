@@ -9,16 +9,19 @@ div[data-testid="collapsedControl"] {
 
 .block-container {
     padding-top: 0rem !important;
+    padding-bottom: 2.5rem !important;
+    max-width: 1280px !important;
 }
 
 .stApp {
     overflow-x: hidden;
+    background-color: #ffe4c4 !important;
 }
 
 /* ============================================================================
    2. TYPOGRAPHY (WARM ESPRESSO)
    ============================================================================ */
-.stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp p, .stApp label {
+.stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp p, .stApp label, .stApp span {
     color: #2C1E16;
 }
 
@@ -31,11 +34,11 @@ div[data-testid="collapsedControl"] {
     left: 50%;
     margin-left: -50vw;
     background: #8b4513;
-    padding: 12px 32px;
+    padding: 12px 36px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.22);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
     margin-bottom: 24px;
     box-sizing: border-box;
 }
@@ -49,6 +52,24 @@ div[data-testid="collapsedControl"] {
     display: block;
 }
 
+.brand-name {
+    color: #FFF8F0 !important;
+    font-weight: 800;
+    font-size: 20px;
+    text-decoration: none;
+}
+
+.nav-links a {
+    color: #FFF8F0 !important;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.nav-links a:hover {
+    text-decoration: underline;
+}
+
 .nav-icon {
     color: #FFF8F0 !important;
     display: inline-flex;
@@ -60,55 +81,140 @@ div[data-testid="collapsedControl"] {
     transform: scale(1.08);
 }
 
+.cashier-badge {
+    background-color: #198754;
+    color: #FFFFFF !important;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+
 /* ============================================================================
-   4. MINIMALIST PILL BUTTONS
+   4. ALL BUTTONS (LIGHT PILLS & WARM ESPRESSO PRIMARY)
    ============================================================================ */
-div[data-testid="stButton"] > button:not([kind="primary"]) {
-    background: #FFF8F0 !important;
+div[data-testid="stButton"] > button,
+button[kind="secondary"] {
+    background-color: #FFFDF9 !important;
     color: #2C1E16 !important;
     border: 1.5px solid #8B4513 !important;
     border-radius: 999px !important;
     font-weight: 600 !important;
+    transition: all 0.15s ease;
 }
 
-div[data-testid="stButton"] > button:not([kind="primary"]):hover {
-    background: #8B4513 !important;
+div[data-testid="stButton"] > button:hover,
+button[kind="secondary"]:hover {
+    background-color: #8B4513 !important;
+    color: #FFFDF9 !important;
 }
 
-div[data-testid="stButton"] > button:not([kind="primary"]):hover p {
-    color: #FFF8F0 !important;
+div[data-testid="stButton"] > button:hover p,
+button[kind="secondary"]:hover p {
+    color: #FFFDF9 !important;
 }
 
-div[data-testid="stButton"] > button[kind="primary"] {
-    background: #8B4513 !important;
+div[data-testid="stButton"] > button[kind="primary"],
+button[kind="primary"] {
+    background-color: #8B4513 !important;
     color: #FFFFFF !important;
     border: none !important;
     border-radius: 999px !important;
     font-weight: 700 !important;
+    box-shadow: 0 3px 8px rgba(139, 69, 19, 0.22) !important;
 }
 
-div[data-testid="stButton"] > button[kind="primary"] p {
+div[data-testid="stButton"] > button[kind="primary"] p,
+button[kind="primary"] p {
     color: #FFFFFF !important;
 }
 
 /* ============================================================================
-   5. UNIFORM KPI METRIC CARDS & CONTENT CONTAINERS
+   5. LIGHT NUMBER INPUTS & DROPDOWNS
    ============================================================================ */
-div[data-testid="stMetric"],
-div[data-testid="stVerticalBlockBorderWrapper"] {
+div[data-testid="stNumberInput"] div[data-baseweb="input"],
+div[data-testid="stNumberInput"] > div,
+div[data-baseweb="select"] > div {
+    background-color: #FFF8F0 !important;
+    border: 1.5px solid #D4A373 !important;
+    border-radius: 10px !important;
+}
+
+div[data-testid="stNumberInput"] input,
+div[data-baseweb="select"] span,
+div[data-baseweb="select"] div {
+    color: #2C1E16 !important;
+    -webkit-text-fill-color: #2C1E16 !important;
+    background-color: transparent !important;
+    font-weight: 700 !important;
+}
+
+div[data-testid="stNumberInput"] button {
+    background-color: #F5EBE0 !important;
+    color: #2C1E16 !important;
+    border-left: 1px solid #D4A373 !important;
+}
+
+ul[data-baseweb="menu"] {
+    background-color: #FFFDF9 !important;
+    border: 1px solid #D4A373 !important;
+}
+
+ul[data-baseweb="menu"] li {
+    color: #2C1E16 !important;
+}
+
+/* ============================================================================
+   6. CARDS, CONTAINERS & RECEIPT ROWS (PURE WHITE BACKGROUND)
+   ============================================================================ */
+div[data-testid="stVerticalBlockBorderWrapper"],
+div[data-testid="stVerticalBlock"] > div[style*="border"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E6CCB2 !important;
+    border-radius: 18px !important;
+    padding: 20px 22px !important;
+    box-shadow: 0 6px 20px rgba(44, 30, 22, 0.08) !important;
+}
+
+.product-card {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E6CCB2;
+    border-radius: 16px;
+    padding: 14px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(44, 30, 22, 0.06);
+    margin-bottom: 10px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.product-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(44, 30, 22, 0.12);
+}
+
+.cart-item-card {
+    background-color: #FFFFFF !important;
+    border: 1.5px solid #E6CCB2;
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    box-shadow: 0 2px 6px rgba(44, 30, 22, 0.04);
+}
+
+/* ============================================================================
+   7. KPI METRICS, TABS, ALERTS & ADMIN TABLES
+   ============================================================================ */
+div[data-testid="stMetric"] {
     background: #FFFDF9 !important;
     border: 1px solid #E6CCB2 !important;
     border-radius: 16px !important;
-    box-shadow: 0 4px 14px rgba(44, 30, 22, 0.05) !important;
-}
-
-/* Equal height across all 4 top KPI cards */
-div[data-testid="stMetric"] {
     padding: 18px 20px !important;
     min-height: 118px !important;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    box-shadow: 0 4px 14px rgba(44, 30, 22, 0.05) !important;
 }
 
 div[data-testid="stMetricLabel"] p {
@@ -121,7 +227,6 @@ div[data-testid="stMetricValue"] div {
     font-weight: 800 !important;
 }
 
-/* Fix Metric Delta Pills (e.g. "No waste", "All good") */
 div[data-testid="stMetricDelta"] > div {
     background-color: #F5EBE0 !important;
     color: #5E3023 !important;
@@ -130,9 +235,6 @@ div[data-testid="stMetricDelta"] > div {
     font-weight: 600 !important;
 }
 
-/* ============================================================================
-   6. TABS
-   ============================================================================ */
 button[data-baseweb="tab"] p {
     color: #6F4E37 !important;
     font-weight: 600 !important;
@@ -147,9 +249,6 @@ div[data-baseweb="tab-highlight"] {
     background-color: #8B4513 !important;
 }
 
-/* ============================================================================
-   7. WARM LATTE ALERT BANNERS (FIXES INVISIBLE DARK BOXES)
-   ============================================================================ */
 div[data-testid="stAlert"],
 div[data-testid="stAlertContainer"],
 div[role="alert"] {
@@ -168,9 +267,7 @@ div[role="alert"] strong {
     color: #2C1E16 !important;
     font-weight: 600 !important;
 }
-/* ============================================================================
-   8. LIGHT IVORY DATAFRAMES & TABLES (FIXES DARK AUDIT & REPORT TABLES)
-   ============================================================================ */
+
 div[data-testid="stDataFrame"],
 div[data-testid="stTable"] {
     background-color: #FFFDF9 !important;
@@ -183,7 +280,6 @@ div[data-testid="stDataFrame"] * {
     color: #2C1E16 !important;
 }
 
-/* Clean HTML Table styling for Audit Trail */
 .audit-table {
     width: 100%;
     border-collapse: collapse;
@@ -192,6 +288,7 @@ div[data-testid="stDataFrame"] * {
     border-radius: 10px;
     overflow: hidden;
 }
+
 .audit-table th {
     background-color: #F5EBE0;
     color: #5E3023;
@@ -200,14 +297,17 @@ div[data-testid="stDataFrame"] * {
     padding: 10px 14px;
     border-bottom: 2px solid #E6CCB2;
 }
+
 .audit-table td {
     padding: 9px 14px;
     color: #2C1E16;
     border-bottom: 1px solid #EFE3D4;
 }
+
 .audit-table tr:hover td {
     background-color: #FAF3EB;
 }
+
 .badge-action {
     display: inline-block;
     background-color: #EFE0D1;
@@ -217,4 +317,3 @@ div[data-testid="stDataFrame"] * {
     padding: 2px 10px;
     border-radius: 999px;
 }
-
