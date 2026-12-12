@@ -1,7 +1,9 @@
+
 import base64
 from pathlib import Path
 import sqlite3
 import streamlit as st
+
 from admin import show_admin_dashboard
 from database import get_connection, init_db
 from login import show_login
@@ -11,20 +13,29 @@ from pos import render_pos_terminal
 # ============================================================================
 # 1. PAGE CONFIG & DATABASE INITIALIZATION
 # ============================================================================
+
 st.set_page_config(
     page_title="Calm Brew POS",
     page_icon="☕",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
+
 init_db()
 
 # Ensure image_url column exists on existing databases
 with get_connection() as conn:
     try:
-        conn.execute("ALTER TABLE products ADD COLUMN image_url TEXT DEFAULT ''")
+        conn.execute(
+            "ALTER TABLE products ADD COLUMN image_url TEXT DEFAULT ''"
+        )
     except sqlite3.OperationalError:
         pass
+
+
+# ============================================================================
+# 2. SESSION STATE INITIALIZATION
+# ============================================================================
 
 st.session_state.setdefault("logged_in", False)
 st.session_state.setdefault("page", "HOME")
@@ -32,100 +43,206 @@ st.session_state.setdefault("cart", {})
 
 
 # ============================================================================
-# 2. NAVIGATION & ROUTING HELPERS
+# 3. LOGOUT FUNCTION
 # ============================================================================
-def _handle_url_navigation():
-    """Handles navigation query parameters (home, login, dashboard, logout)."""
-    nav = st.query_params.get("nav")
-    if not nav:
-        return
 
-    if nav == "logout":
-        for key in ("logged_in", "user_id", "username", "role", "cart", "last_receipt"):
-            st.session_state.pop(key, None)
-        st.session_state["logged_in"] = False
-        st.session_state["page"] = "HOME"
-    else:
-        st.session_state["page"] = nav.upper()
+def logout():
 
-    st.query_params.clear()
+    keys_to_clear = [
+        "logged_in",
+        "user_id",
+        "username",
+        "role",
+        "cart",
+        "last_receipt",
+    ]
+
+    for key in keys_to_clear:
+        st.session_state.pop(key, None)
+
+    st.session_state["logged_in"] = False
+    st.session_state["page"] = "HOME"
+
     st.rerun()
 
 
-def _load_stylesheet():
-    """Loads style.css into the Streamlit app."""
-    css_file = Path(__file__).parent / "style.css"
-    css = css_file.read_text(encoding="utf-8") if css_file.exists() else ""
-    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+# ============================================================================
+# 4. LOAD CSS
+# ============================================================================
 
+def _load_stylesheet():
+
+    css_file = Path(__file__).parent / "style.css"
+
+    css = (
+        css_file.read_text(encoding="utf-8")
+        if css_file.exists()
+        else ""
+    )
+
+    st.markdown(
+        f"<style>{css}</style>",
+        unsafe_allow_html=True
+    )
+
+
+# ============================================================================
+# 5. NAVIGATION BAR
+# ============================================================================
 
 def _render_navbar():
-    """Renders the top navigation bar with logo, role badge, and auth links."""
+
     logo_path = Path(__file__).parent / "static" / "loggo.jpg"
+
     if logo_path.exists():
-        encoded = base64.b64encode(logo_path.read_bytes()).decode()
+
+        encoded = base64.b64encode(
+            logo_path.read_bytes()
+        ).decode()
+
         logo_html = (
-            f'<a href="?nav=home" target="_self">'
-            f'<img src="data:image/jpeg;base64,{encoded}" class="brand-logo">'
-            f"</a>"
+            f'<img src="data:image/jpeg;base64,{encoded}" '
+            f'class="brand-logo">'
         )
+
     else:
-        logo_html = '<a href="?nav=home" target="_self" class="brand-name">☕ CALM BREW POS</a>'
 
-    role_label = st.session_state.get("role", "Cashier").capitalize()
-
-    if st.session_state["logged_in"]:
-        nav_actions = (
-            f'<div class="nav-links" style="display:flex; align-items:center; gap:14px;">'
-            f'<span class="cashier-badge">{role_label}</span>'
-            f'<a href="?nav=dashboard" target="_self">Dashboard</a>'
-            f'<a href="?nav=logout" target="_self">Log Out</a>'
-            f"</div>"
+        logo_html = (
+            '<span class="brand-name">☕ CALM BREW POS</span>'
         )
+
+    # NAVBAR LAYOUT
+    col1, col2, col3, col4 = st.columns(
+        [6, 1.2, 1.2, 1],
+        vertical_alignment="center"
+    )
+
+    with col1:
+
+        st.markdown(
+            logo_html,
+            unsafe_allow_html=True
+        )
+
+    if st.session_state.get("logged_in", False):
+
+        # USER ROLE
+        with col2:
+
+            role_label = st.session_state.get(
+                "role", "Cashier"
+            ).capitalize()
+
+            st.markdown(
+                f'<span class="cashier-badge">{role_label}</span>',
+                unsafe_allow_html=True
+            )
+
+        # DASHBOARD BUTTON
+        with col3:
+
+            if st.button(
+                "Dashboard",
+                key="navbar_dashboard",
+                use_container_width=True
+            ):
+
+                st.session_state["page"] = "DASHBOARD"
+                st.rerun()
+
+        # LOGOUT BUTTON
+        with col4:
+
+            if st.button(
+                "Log Out",
+                key="navbar_logout",
+                use_container_width=True
+            ):
+
+                logout()
+
     else:
-        nav_actions = (
-            '<div style="display:flex; align-items:center; gap:12px;">'
-            '<span class="cashier-badge">Cashier</span>'
-            '<a href="?nav=login" target="_self" class="nav-icon" title="Log In">'
-            '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">'
-            '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3"/>'
-            '<path d="M6.168 18.849A4 4 0 0 1 10 16h4a4 4 0 0 1 3.834 2.855"/>'
-            "</svg></a></div>"
-        )
 
-    st.markdown(f'<nav class="navbar">{logo_html}{nav_actions}</nav>', unsafe_allow_html=True)
+        # LOGIN BUTTON
+        with col4:
+
+            if st.button(
+                "Log In",
+                key="navbar_login",
+                use_container_width=True
+            ):
+
+                st.session_state["page"] = "LOGIN"
+                st.rerun()
 
 
 # ============================================================================
-# 3. MAIN APPLICATION ROUTER
+# 6. MAIN APPLICATION ROUTER
 # ============================================================================
+
 def main():
-    _handle_url_navigation()
+
     _load_stylesheet()
+
     _render_navbar()
 
-    page = st.session_state["page"]
+    page = st.session_state.get("page", "HOME")
+
     user_id = st.session_state.get("user_id")
 
-    if page == "LOGIN" and not st.session_state["logged_in"]:
+    logged_in = st.session_state.get("logged_in", False)
+
+    # ========================================================================
+    # LOGIN PAGE
+    # ========================================================================
+
+    if page == "LOGIN" and not logged_in:
+
         if st.button("← Back to POS"):
+
             st.session_state["page"] = "HOME"
             st.rerun()
+
         show_login()
 
-    elif page == "DASHBOARD" and st.session_state["logged_in"]:
+    # ========================================================================
+    # ADMIN DASHBOARD / CASHIER DASHBOARD
+    # ========================================================================
+
+    elif page == "DASHBOARD" and logged_in:
+
         if st.button("← Back to POS"):
+
             st.session_state["page"] = "HOME"
             st.rerun()
 
         if st.session_state.get("role") == "admin":
+
             show_admin_dashboard(user_id)
+
         else:
-            render_pos_terminal(user_id, get_connection)
+
+            render_pos_terminal(
+                user_id,
+                get_connection
+            )
+
+    # ========================================================================
+    # HOME / POS TERMINAL
+    # ========================================================================
 
     else:
-        render_pos_terminal(user_id, get_connection)
 
+        render_pos_terminal(
+            user_id,
+            get_connection
+        )
+
+
+# ============================================================================
+# 7. RUN APPLICATION
+# ============================================================================
 
 if __name__ == "__main__":
+
     main()
